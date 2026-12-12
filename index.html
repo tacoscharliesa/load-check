@@ -19,7 +19,7 @@ header h1 b{color:#ff5a6e}
 .bar{height:6px;background:#ffffff25;border-radius:9px;margin-top:9px;overflow:hidden}
 .bar i{display:block;height:100%;background:#3ccf7a;width:0;transition:width .3s}
 .count{font-size:13px;opacity:.8;margin-top:5px}
-main{padding:12px 12px 210px;max-width:640px;margin:0 auto}
+main{padding:12px 12px 270px;max-width:640px;margin:0 auto}
 .screen{display:none}.screen.on{display:block}
 .zone{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 12px;overflow:hidden}
 .zone h2{margin:0;padding:12px 14px 2px;font-size:18px;display:flex;justify-content:space-between;align-items:baseline}
@@ -51,6 +51,7 @@ main{padding:12px 12px 210px;max-width:640px;margin:0 auto}
 .mic.live .dot{animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.25}}
 .typed{display:flex;gap:8px;margin-top:8px}
+.acts{margin-top:8px}.acts button{border:1.5px solid var(--ink);background:#fff;border-radius:12px;padding:12px 6px;font-weight:700;font-size:16px}
 .typed input{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .typed button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
@@ -81,7 +82,7 @@ pre.rep{white-space:pre-wrap;background:#f3eee6;border-radius:10px;padding:12px;
 <header>
   <div class="row">
     <h1>Tacos <b>Charlie</b></h1>
-    <button class="pill" id="modeBtn" title="Switch between talking back and silent">🔊 Talk</button>
+    
     <button class="pill" id="menuBtn">☰</button>
   </div>
   <div id="progWrap" class="hide"><div class="bar"><i id="bar"></i></div><div class="count" id="count"></div></div>
@@ -157,7 +158,7 @@ pre.rep{white-space:pre-wrap;background:#f3eee6;border-radius:10px;padding:12px;
         <li><i>"Uncheck napkins"</i> or <i>"undo"</i> fixes a mistake</li>
         <li><i>"Add canopy"</i> adds an item just for this event</li>
         <li><i>"What's left?"</i> reads what's missing</li>
-        <li><i>"Be quiet"</i> / <i>"talk to me"</i> switches between silent and talking back</li>
+        <li>The app stays quiet while you load. Tap <b>What am I missing?</b> (or say it) to hear what's left</li>
         <li><i>"I'm leaving"</i> starts the final double check</li>
       </ul>
       <p class="small">Tap any item to check or uncheck it by hand. Items with a <span style="color:var(--red)">★</span> get asked again before you drive off. Those are the ones that have been forgotten before.</p>
@@ -177,6 +178,7 @@ pre.rep{white-space:pre-wrap;background:#f3eee6;border-radius:10px;padding:12px;
 <div class="dock hide" id="dock"><div class="in">
   <div class="heard" id="heard">Tap the button and start talking.</div>
   <button class="mic" id="micBtn"><span class="dot"></span><span id="micTxt">Tap to listen</span></button>
+  <div class="row2 acts"><button id="missBtn">🗣️ What am I missing?</button><button id="doneBtn">🚚 I'm done</button></div>
   <div class="typed"><input id="typeIn" placeholder="…or type: cheese is in" enterkeyhint="send"><button id="typeGo">Go</button></div>
 </div></div>
 
@@ -196,7 +198,7 @@ const ZONES = TC_ZONES.map(z=>({id:z.id,label:z.label,hint:z.hint}));
 ZONES.splice(ZONES.length-1,0,{id:"event",label:"Just for this event",hint:"Extras you added today"});
 
 let S = load("tc_run") || null;          // current run
-let MODE = localStorage.getItem("tc_mode") || "talk";
+let MODE = "silent"; // quiet while loading; talks only when asked or at the end
 function load(k){ try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;} }
 function save(){ if(S) localStorage.setItem("tc_run",JSON.stringify(S)); }
 function newRun(){
@@ -239,8 +241,8 @@ function addExtra(name){ name=name.trim(); if(!name) return null; const x={id:"x
 $("extraAdd").onclick=()=>{ addExtra($("extraIn").value); $("extraIn").value=""; renderSetup(); };
 $("extraIn").onkeydown=e=>{ if(e.key==="Enter") $("extraAdd").click(); };
 $("evName").oninput=e=>{ S.eventName=e.target.value; save(); };
-$("startBtn").onclick=()=>{ unlockAudio(); S.started=Date.now(); save(); reindex(); renderList(); show("sLoad"); startListening(); say("Let's load. Start with the trailer: propane, generator and gas. Just tell me what's in.", true); };
-$("resumeBtn").onclick=()=>{ unlockAudio(); reindex(); renderList(); show("sLoad"); startListening(); const c=counts(); say("Welcome back. "+c.left+" left.", true); };
+$("startBtn").onclick=()=>{ unlockAudio(); S.started=Date.now(); save(); reindex(); renderList(); show("sLoad"); startListening(); };
+$("resumeBtn").onclick=()=>{ unlockAudio(); reindex(); renderList(); show("sLoad"); startListening(); };
 $("discardBtn").onclick=()=>{ S=newRun(); save(); renderSetup(); };
 
 // ---------- list ----------
@@ -310,7 +312,7 @@ function showHeard(text,out){
 }
 function listSay(arr,max){ arr=[...new Set(arr)]; if(arr.length<=max) return arr.length>1? arr.slice(0,-1).join(", ")+" and "+arr[arr.length-1] : (arr[0]||""); return arr.slice(0,max).join(", ")+" and "+(arr.length-max)+" more"; }
 const spoken = n=>n.replace(/\(.*?\)/g,"").replace(/\//g," or ").trim();
-function scheduleCheckin(){ clearTimeout(checkinT); if(MODE!=="talk") { pendingNews={done:[],needs:[],skip:[]}; return; } checkinT=setTimeout(checkin, 6000); }
+function scheduleCheckin(){ pendingNews={done:[],needs:[],skip:[]}; }
 function nextUp(){ for(const z of ZONES){ const r=remaining().filter(i=>i.zone===z.id && st(i.id)==="todo"); if(r.length) return {z,r}; } return null; }
 function checkin(){
   if(speaking||CHECK.active) return;
@@ -337,12 +339,12 @@ function runCommand(c,text){
   showHeard(text,[["ok",{finish:"Final check",status:"What's left",quiet:"Silent mode",talk:"Talk mode",stop:"Mic off",undo:"Undo",help:"Help",add:"Added"}[c.cmd]||c.cmd]]);
   if(c.cmd==="status") status(false);
   else if(c.cmd==="finish") startCheck();
-  else if(c.cmd==="quiet"){ setMode("silent"); beep("ok"); }
-  else if(c.cmd==="talk"){ setMode("talk"); say("OK, I'll talk back after you pause.",true); }
+  else if(c.cmd==="quiet"){ }
+  else if(c.cmd==="talk"){ status(false); }
   else if(c.cmd==="stop"){ stopListening(); }
-  else if(c.cmd==="help"){ say("Say things like: cheese is in. Tortillas are still in the box. What's left. Or, I'm leaving.",true); }
-  else if(c.cmd==="undo"){ const prev=undoStack.pop(); if(prev){ S.status=JSON.parse(prev); afterChange([]); say("Undone.",true); } else say("Nothing to undo.",true); }
-  else if(c.cmd==="add"){ const x=addExtra(c.arg); renderList([x.id]); showHeard(text,[["ok","+ Added "+x.name+" for this event"]]); say("Added "+x.name+".",true); }
+  else if(c.cmd==="help"){ show("sHelp"); }
+  else if(c.cmd==="undo"){ const prev=undoStack.pop(); if(prev){ S.status=JSON.parse(prev); afterChange([]); } }
+  else if(c.cmd==="add"){ const x=addExtra(c.arg); renderList([x.id]); showHeard(text,[["ok","+ Added "+x.name+" for this event"]]); }
 }
 
 // ---------- final double check ----------
@@ -425,7 +427,8 @@ function renderDone(r){
 function copy(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copied. Paste it in your Claude chat."),()=>{ const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("Copied."); }); }
 $("copyBtn").onclick=()=>copy($("report").textContent);
 $("newBtn").onclick=()=>{ S=newRun(); save(); renderSetup(); show("sSetup"); };
-$("finishBtn").onclick=()=>{ unlockAudio(); startCheck(); };
+$("finishBtn").onclick=$("doneBtn").onclick=()=>{ unlockAudio(); startCheck(); };
+$("missBtn").onclick=()=>{ unlockAudio(); status(false); };
 function toast(t){ const b=$("banner"); b.textContent=t; b.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>b.style.display="none",3500); }
 
 // ---------- history / menu ----------
@@ -438,8 +441,7 @@ $("histBack").onclick=$("helpBack").onclick=()=>{ $("menuBtn").click(); };
 $("fullListBtn").onclick=()=>{ const w=window.open("","_blank"); if(!w) return; let h="<title>Tacos Charlie event list</title><body style='font:15px sans-serif;max-width:700px;margin:20px auto'><h1>Tacos Charlie · Event load list</h1>"; for(const z of TC_ZONES){ h+="<h2>"+z.label+"</h2><p><i>"+z.hint+"</i></p>"; for(const [n,a,o] of z.items) h+="<div>☐ "+n.replace(/</g,"&lt;")+(o.c?" ★":"")+(o.tag?" <small>("+((TC_MENU.find(m=>m.tag===o.tag)||{}).label)+" only)</small>":"")+"</div>"; } w.document.write(h); w.document.close(); };
 
 // ---------- mode ----------
-function setMode(m){ MODE=m; localStorage.setItem("tc_mode",m); $("modeBtn").textContent= m==="talk"?"🔊 Talk":"🔇 Silent"; if(m!=="talk") clearTimeout(checkinT); }
-$("modeBtn").onclick=()=>setMode(MODE==="talk"?"silent":"talk"); setMode(MODE);
+
 
 // ---------- voice out ----------
 let speaking=false, actx=null;
@@ -448,7 +450,7 @@ function unlockAudio(){
   try{ if(window.speechSynthesis){ const u=new SpeechSynthesisUtterance(" "); u.volume=0; speechSynthesis.speak(u); } }catch(e){}
   wake();
 }
-function beep(kind){ if(!actx) return; try{ const tones= kind==="warn"?[440,330]:[880]; tones.forEach((f,i)=>{ const o=actx.createOscillator(), g=actx.createGain(); o.frequency.value=f; o.connect(g); g.connect(actx.destination); const t=actx.currentTime+i*0.16; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.25,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.13); o.start(t); o.stop(t+0.14); }); }catch(e){} }
+function beep(kind){ if(!CHECK.active) return; if(!actx) return; try{ const tones= kind==="warn"?[440,330]:[880]; tones.forEach((f,i)=>{ const o=actx.createOscillator(), g=actx.createGain(); o.frequency.value=f; o.connect(g); g.connect(actx.destination); const t=actx.currentTime+i*0.16; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.25,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.13); o.start(t); o.stop(t+0.14); }); }catch(e){} }
 function pickVoice(){ const v=speechSynthesis.getVoices(); return v.find(x=>/en-US/i.test(x.lang)&&/Samantha|Ava|Google US/i.test(x.name)) || v.find(x=>/en-US/i.test(x.lang)) || null; }
 function say(text,force,cb){
   window.TC_lastSaid=text;
