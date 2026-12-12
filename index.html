@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1a17">
+<title>Tacos Charlie · Load Check</title>
+<meta name="claude:search" content="A hands-free food truck loading checklist. You talk while you load and it checks items off by area: trailer, gear, garage shelves, front of house, fridges, final walk-around. It ends with a double check of key items and a report of anything missing. Like a voice-driven pre-departure checklist.">
+<style>
+:root{--bg:#f7f3ec;--card:#fff;--ink:#1d1a17;--mute:#6f675e;--line:#e6dfd4;--red:#c8102e;--green:#1f8a4c;--orange:#c96a00;--gray:#9a948c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+header .row{display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;flex:1;letter-spacing:.2px}
+header h1 b{color:#ff5a6e}
+.pill{border:1px solid #ffffff40;background:transparent;color:#fff;border-radius:99px;padding:5px 11px;font-size:14px}
+.bar{height:6px;background:#ffffff25;border-radius:9px;margin-top:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:#3ccf7a;width:0;transition:width .3s}
+.count{font-size:13px;opacity:.8;margin-top:5px}
+main{padding:12px 12px 210px;max-width:640px;margin:0 auto}
+.screen{display:none}.screen.on{display:block}
+.zone{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 12px;overflow:hidden}
+.zone h2{margin:0;padding:12px 14px 2px;font-size:18px;display:flex;justify-content:space-between;align-items:baseline}
+.zone h2 small{font-weight:500;color:var(--mute);font-size:14px}
+.zone .hint{padding:0 14px 8px;color:var(--mute);font-size:14px}
+.zone.complete{opacity:.6}
+.item{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid var(--line);min-height:52px}
+.item .box{width:28px;height:28px;border-radius:50%;border:2.5px solid #bdb4a7;flex:none;display:grid;place-items:center;font-size:16px;font-weight:800;color:#fff}
+.item .nm{flex:1}
+.item .star{color:var(--red);font-size:13px;font-weight:700;margin-left:4px}
+.item .sk{border:0;background:none;color:#b8b1a7;font-size:12px;padding:6px 2px}
+.item.done .box{background:var(--green);border-color:var(--green)}
+.item.done .nm{color:var(--mute);text-decoration:line-through}
+.item.needs{background:#fff4e5}
+.item.needs .box{border-color:var(--orange);background:var(--orange)}
+.item.needs .nm::after{content:" · still needs to come";color:var(--orange);font-size:13px}
+.item.skip .nm{color:var(--gray)}.item.skip .box{border-style:dashed}
+.item.skip .nm::after{content:" · not today";font-size:13px}
+.item.flash{animation:fl 1s}
+@keyframes fl{0%{background:#d9f7e5}100%{background:transparent}}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fffdf9f2;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.dock .in{max-width:640px;margin:0 auto}
+.heard{min-height:44px;font-size:15px;color:var(--mute);margin-bottom:8px}
+.heard .q{color:var(--ink);font-style:italic}
+.heard .ok{color:var(--green);font-weight:600}.heard .warn{color:var(--orange);font-weight:600}.heard .huh{color:var(--gray)}
+.mic{width:100%;border:0;border-radius:14px;padding:16px;font-size:19px;font-weight:700;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px}
+.mic.live{background:var(--green)}
+.mic .dot{width:12px;height:12px;border-radius:50%;background:#fff}
+.mic.live .dot{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.typed{display:flex;gap:8px;margin-top:8px}
+.typed input{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.typed button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:19px}
+label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input.t{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:8px 13px;font-size:15px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip.core{background:#efe9df;border-color:#efe9df;color:var(--ink);cursor:default}
+.big{width:100%;border:0;border-radius:14px;padding:16px;font-size:19px;font-weight:700;background:var(--red);color:#fff;margin-top:8px}
+.big.alt{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.big.green{background:var(--green)}
+.row2{display:flex;gap:10px}.row2>*{flex:1}
+.check-q{font-size:28px;font-weight:800;margin:6px 0 18px;line-height:1.2}
+.small{font-size:14px;color:var(--mute)}
+ul.clean{margin:6px 0 0;padding-left:20px}
+.miss{color:var(--red);font-weight:600}
+.okbig{font-size:22px;font-weight:800;color:var(--green)}
+pre.rep{white-space:pre-wrap;background:#f3eee6;border-radius:10px;padding:12px;font:14px/1.4 ui-monospace,Menlo,monospace}
+.banner{background:#fff4e5;border:1px solid #f3cf9b;color:#7a4300;border-radius:12px;padding:10px 12px;font-size:15px;margin-bottom:12px;display:none}
+.hist{border-top:1px solid var(--line);padding:10px 0}
+.hist:first-child{border-top:0}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Tacos <b>Charlie</b></h1>
+    <button class="pill" id="modeBtn" title="Switch between talking back and silent">🔊 Talk</button>
+    <button class="pill" id="menuBtn">☰</button>
+  </div>
+  <div id="progWrap" class="hide"><div class="bar"><i id="bar"></i></div><div class="count" id="count"></div></div>
+</header>
+
+<main>
+  <div class="banner" id="banner"></div>
+
+  <!-- SETUP -->
+  <section class="screen on" id="sSetup">
+    <div class="card" id="resumeCard" style="display:none">
+      <h2>Loading in progress</h2>
+      <div class="small" id="resumeInfo"></div>
+      <div class="row2"><button class="big green" id="resumeBtn">Keep going</button><button class="big alt" id="discardBtn">Start over</button></div>
+    </div>
+    <div class="card">
+      <h2>New event</h2>
+      <label class="f">Event name (optional)</label>
+      <input class="t" id="evName" placeholder="e.g. Pearl wedding, Saturday">
+      <label class="f">What are you serving? Tacos, piratas and mini tacos are always on.</label>
+      <div class="chips" id="menuChips"></div>
+      <label class="f">Anything special just for this event?</label>
+      <div class="typed" style="margin:0"><input id="extraIn" placeholder="e.g. canopy, extra propane tank"><button id="extraAdd">Add</button></div>
+      <ul class="clean small" id="extraList"></ul>
+      <button class="big" id="startBtn">🎙️ Start loading</button>
+      <p class="small">Put your earbuds in, tap Start, and just talk: <i>"cheese is in"</i>, <i>"tortillas are still in the box"</i>, <i>"what's left?"</i>, <i>"I'm leaving."</i></p>
+    </div>
+  </section>
+
+  <!-- LOADING -->
+  <section class="screen" id="sLoad"><div id="zones"></div>
+    <button class="big alt" id="finishBtn">🚚 I'm leaving: final check</button>
+  </section>
+
+  <!-- DOUBLE CHECK -->
+  <section class="screen" id="sCheck">
+    <div class="card">
+      <div class="small" id="checkStep"></div>
+      <div class="check-q" id="checkQ"></div>
+      <div id="checkBtns"></div>
+      <p class="small">Say <b>"yes"</b>, <b>"no"</b> or <b>"skip"</b>. Look at it before you say yes.</p>
+    </div>
+  </section>
+
+  <!-- SUMMARY -->
+  <section class="screen" id="sDone">
+    <div class="card" id="doneCard"></div>
+    <div class="card">
+      <h2>Report</h2>
+      <p class="small">Copy this and paste it in our Claude chat when you want to change the list.</p>
+      <pre class="rep" id="report"></pre>
+      <button class="big" id="copyBtn">Copy report</button>
+      <button class="big alt" id="newBtn">Start a new event</button>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="screen" id="sHist">
+    <div class="card"><h2>Past events</h2><div id="histList"></div>
+      <button class="big alt" id="copyAllBtn">Copy all reports</button>
+      <button class="big alt" id="histBack">Back</button></div>
+  </section>
+
+  <!-- HELP -->
+  <section class="screen" id="sHelp">
+    <div class="card"><h2>What you can say</h2>
+      <ul class="clean">
+        <li><i>"Cheese is in the truck fridge"</i> checks it off</li>
+        <li><i>"Meat, limes and salsas are in"</i> checks off several at once</li>
+        <li><i>"Tortillas are still in the box"</i> marks it orange so it gets brought up again</li>
+        <li><i>"Everything from the fridge is in"</i> checks a whole area</li>
+        <li><i>"Skip the blackstone"</i> or <i>"no birria today"</i> takes it off for today</li>
+        <li><i>"Uncheck napkins"</i> or <i>"undo"</i> fixes a mistake</li>
+        <li><i>"Add canopy"</i> adds an item just for this event</li>
+        <li><i>"What's left?"</i> reads what's missing</li>
+        <li><i>"Be quiet"</i> / <i>"talk to me"</i> switches between silent and talking back</li>
+        <li><i>"I'm leaving"</i> starts the final double check</li>
+      </ul>
+      <p class="small">Tap any item to check or uncheck it by hand. Items with a <span style="color:var(--red)">★</span> get asked again before you drive off. Those are the ones that have been forgotten before.</p>
+      <button class="big alt" id="helpBack">Back</button></div>
+  </section>
+
+  <section class="screen" id="sMenu">
+    <div class="card"><h2>Menu</h2>
+      <button class="big alt" data-go="sLoadOrSetup">Back to loading</button>
+      <button class="big alt" data-go="sHelp">What can I say?</button>
+      <button class="big alt" data-go="sHist">Past events</button>
+      <button class="big alt" id="fullListBtn">Show full list (print)</button>
+      <p class="small" id="buildInfo"></p></div>
+  </section>
+</main>
+
+<div class="dock hide" id="dock"><div class="in">
+  <div class="heard" id="heard">Tap the button and start talking.</div>
+  <button class="mic" id="micBtn"><span class="dot"></span><span id="micTxt">Tap to listen</span></button>
+  <div class="typed"><input id="typeIn" placeholder="…or type: cheese is in" enterkeyhint="send"><button id="typeGo">Go</button></div>
+</div></div>
+
+<script src="items.js"></script>
+<script src="engine.js"></script>
+<script>
+(function(){
+const E = window.TCEngine, $ = id=>document.getElementById(id);
+const VERSION = "1.0 · Dec 2026";
+const slug = s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const ZONE_KW = {trailer:["trailer check","truck check"],gear:["trailer gear","utensils","equipment","gear"],shelves:["shelves","shelf","paper goods","dry goods","cleaning","garage shelves"],pos:["front of house","pos stuff","money stuff","business stuff"],fridge:["fridge","fridges","cold food","cold stuff","refrigerator"],walk:["walk around","walkaround"],event:["extras","special stuff"]};
+
+// ---------- data ----------
+const ALL = []; // {id,name,aliases,zone,c,tag}
+for(const z of TC_ZONES) for(const [name,aliases,o] of z.items) ALL.push({id:slug(name),name,aliases,zone:z.id,c:!!o.c,tag:o.tag||null});
+const ZONES = TC_ZONES.map(z=>({id:z.id,label:z.label,hint:z.hint}));
+ZONES.splice(ZONES.length-1,0,{id:"event",label:"Just for this event",hint:"Extras you added today"});
+
+let S = load("tc_run") || null;          // current run
+let MODE = localStorage.getItem("tc_mode") || "talk";
+function load(k){ try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;} }
+function save(){ if(S) localStorage.setItem("tc_run",JSON.stringify(S)); }
+function newRun(){
+  const tags={}; TC_MENU.forEach(m=>tags[m.tag]=m.def);
+  return {started:Date.now(),eventName:"",tags,extras:[],status:{},log:[],unknown:[],confirmed:{},finished:false};
+}
+function items(){
+  if(!S) return [];
+  const base = ALL.filter(i=>!i.tag || S.tags[i.tag]);
+  return base.concat(S.extras.map(x=>({id:x.id,name:x.name,aliases:[x.name],zone:"event",c:false,tag:null})));
+}
+function st(id){ return S.status[id]||"todo"; }
+function byId(id){ return items().find(i=>i.id===id) || ALL.find(i=>i.id===id); }
+function counts(){ const it=items().filter(i=>st(i.id)!=="skip"); const done=it.filter(i=>st(i.id)==="done").length; return {done,total:it.length,left:it.length-done}; }
+function remaining(){ return items().filter(i=>st(i.id)==="todo"||st(i.id)==="needs"); }
+let index=null; function reindex(){ index=E.buildIndex(items()); }
+
+// ---------- screens ----------
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
+  const loading = ["sLoad","sCheck"].includes(id);
+  $("dock").classList.toggle("hide",!loading); $("progWrap").classList.toggle("hide",!loading);
+  window.scrollTo(0,0); }
+
+// ---------- setup ----------
+function renderSetup(){
+  const draft = S && !S.finished && Object.keys(S.status).length ? S : null;
+  $("resumeCard").style.display = draft ? "" : "none";
+  if(draft){ const c=counts(); $("resumeInfo").textContent = (S.eventName||"Event")+": "+c.done+" of "+c.total+" checked, started "+new Date(S.started).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}); }
+  if(!S || S.finished || !Object.keys(S.status).length){ S = newRun(); }
+  $("evName").value = S.eventName;
+  const mc=$("menuChips"); mc.innerHTML="";
+  ["Tacos","Piratas","Mini tacos"].forEach(n=>{const b=document.createElement("span");b.className="chip core";b.textContent="✓ "+n;mc.appendChild(b);});
+  TC_MENU.forEach(m=>{ const b=document.createElement("button"); b.className="chip"+(S.tags[m.tag]?" on":""); b.textContent=(S.tags[m.tag]?"✓ ":"")+m.label;
+    b.onclick=()=>{S.tags[m.tag]=!S.tags[m.tag]; save(); renderSetup();}; mc.appendChild(b); });
+  const el=$("extraList"); el.innerHTML="";
+  S.extras.forEach((x,i)=>{ const li=document.createElement("li"); li.textContent=x.name+" "; const r=document.createElement("button"); r.textContent="remove"; r.className="sk"; r.style.cssText="border:0;background:none;color:#c8102e"; r.onclick=()=>{S.extras.splice(i,1);save();renderSetup();}; li.appendChild(r); el.appendChild(li); });
+}
+function addExtra(name){ name=name.trim(); if(!name) return null; const x={id:"x-"+slug(name),name:name.charAt(0).toUpperCase()+name.slice(1)}; if(!S.extras.find(e=>e.id===x.id)) S.extras.push(x); save(); reindex(); return x; }
+$("extraAdd").onclick=()=>{ addExtra($("extraIn").value); $("extraIn").value=""; renderSetup(); };
+$("extraIn").onkeydown=e=>{ if(e.key==="Enter") $("extraAdd").click(); };
+$("evName").oninput=e=>{ S.eventName=e.target.value; save(); };
+$("startBtn").onclick=()=>{ unlockAudio(); S.started=Date.now(); save(); reindex(); renderList(); show("sLoad"); startListening(); say("Let's load. Start with the trailer: propane, generator and gas. Just tell me what's in.", true); };
+$("resumeBtn").onclick=()=>{ unlockAudio(); reindex(); renderList(); show("sLoad"); startListening(); const c=counts(); say("Welcome back. "+c.left+" left.", true); };
+$("discardBtn").onclick=()=>{ S=newRun(); save(); renderSetup(); };
+
+// ---------- list ----------
+function renderList(flashIds){
+  const z=$("zones"); z.innerHTML="";
+  const its=items();
+  for(const zone of ZONES){
+    const zi=its.filter(i=>i.zone===zone.id); if(!zi.length) continue;
+    const zd=zi.filter(i=>["done","skip"].includes(st(i.id))).length;
+    const d=document.createElement("div"); d.className="zone"+(zd===zi.length?" complete":"");
+    const h=document.createElement("h2"); h.textContent=zone.label; const sm=document.createElement("small"); sm.textContent=zd+"/"+zi.length; h.appendChild(sm); d.appendChild(h);
+    const hint=document.createElement("div"); hint.className="hint"; hint.textContent=zone.hint; d.appendChild(hint);
+    for(const it of zi){
+      const s=st(it.id); const r=document.createElement("div"); r.className="item "+s+(flashIds&&flashIds.includes(it.id)?" flash":""); r.id="i-"+it.id;
+      const b=document.createElement("span"); b.className="box"; b.textContent= s==="done"?"✓":s==="needs"?"!":"";
+      const n=document.createElement("span"); n.className="nm"; n.textContent=it.name;
+      if(it.c){ const star=document.createElement("span"); star.className="star"; star.textContent="★"; n.appendChild(star); }
+      const sk=document.createElement("button"); sk.className="sk"; sk.textContent= s==="skip"?"bring":"not today";
+      sk.onclick=e=>{ e.stopPropagation(); setStatus(it.id, s==="skip"?"todo":"skip","tap"); afterChange([it.id]); };
+      r.onclick=()=>{ setStatus(it.id, s==="done"?"todo":"done","tap"); if(s!=="done") beep("ok"); afterChange([it.id]); };
+      r.append(b,n,sk); d.appendChild(r);
+    }
+    z.appendChild(d);
+  }
+  const c=counts(); $("bar").style.width=(c.total?100*c.done/c.total:0)+"%";
+  $("count").textContent=c.done+" of "+c.total+" checked · "+c.left+" left"+(S.eventName?" · "+S.eventName:"");
+}
+function setStatus(id,s,how){ if(s==="todo") delete S.status[id]; else S.status[id]=s; S.log.push({t:Date.now(),id,s,how}); }
+let undoStack=[];
+function afterChange(ids){ save(); renderList(ids); }
+
+// ---------- understanding speech ----------
+let pendingNews={done:[],needs:[],skip:[]}; let checkinT=null;
+function onHeard(raw){
+  const text=(raw||"").trim(); if(!text||!S) return;
+  if(CHECK.active) return checkAnswer(text);
+  const cmd=E.command(text);
+  if(cmd){ return runCommand(cmd,text); }
+  const r=E.parse(text,index,ZONES.map(z=>({id:z.id,kw:ZONE_KW[z.id]||[]})));
+  const before=JSON.stringify(S.status); const changed=[]; const out=[];
+  const apply=(id,pol)=>{
+    const it=byId(id); if(!it) return;
+    let ns = pol==="pos"?"done": pol==="neg"?"needs": pol==="skip"?"skip":"todo";
+    if(pol==="skip" && it.tag && it.tag!=="extra"){ // "no birria today" turns off the whole menu item
+      if(S.tags[it.tag]){ S.tags[it.tag]=false; reindex(); out.push(["warn",(TC_MENU.find(m=>m.tag===it.tag)||{}).label+" off for today"]); pendingNews.skip.push(it.name); }
+      return;
+    }
+    if(st(id)===ns) { if(!out.find(o=>o[1].includes(it.name))) out.push(["huh",it.name+" already "+({done:"checked",needs:"flagged",skip:"skipped",todo:"open"})[ns]]); return; }
+    setStatus(id,ns,"voice"); changed.push(id);
+    if(ns==="done"){ out.push(["ok","✓ "+it.name]); pendingNews.done.push(it.name); }
+    else if(ns==="needs"){ out.push(["warn","! "+it.name+" still needs to come"]); pendingNews.needs.push(it.name); }
+    else if(ns==="skip"){ out.push(["huh","– "+it.name+" not today"]); pendingNews.skip.push(it.name); }
+    else out.push(["huh","↺ "+it.name+" unchecked"]);
+  };
+  const seen=new Set();
+  for(const a of r.actions){ if(seen.has(a.id)) continue; seen.add(a.id); apply(a.id,a.pol); }
+  for(const b of r.bulk){ for(const it of items().filter(i=>i.zone===b.zone && st(i.id)!=="skip")) apply(it.id,b.pol); }
+  for(const u of r.unknown){ S.unknown.push(u); out.push(["huh","Not on the list: \""+u+"\" (saved for the report)"]); }
+  if(changed.length){ undoStack.push(before); }
+  showHeard(text,out.length?out:[["huh","No list item heard"]]);
+  if(changed.length){ beep(pendingNews.needs.length&&out.some(o=>o[0]==="warn")?"warn":"ok"); afterChange(changed); scheduleCheckin(); }
+  else save();
+}
+function showHeard(text,out){
+  const h=$("heard"); h.innerHTML=""; const q=document.createElement("div"); q.className="q"; q.textContent="“"+text+"”"; h.appendChild(q);
+  const o=document.createElement("div"); out.forEach(([k,t],i)=>{ const s=document.createElement("span"); s.className=k; s.textContent=(i?" · ":"")+t; o.appendChild(s); }); h.appendChild(o);
+}
+function listSay(arr,max){ arr=[...new Set(arr)]; if(arr.length<=max) return arr.length>1? arr.slice(0,-1).join(", ")+" and "+arr[arr.length-1] : (arr[0]||""); return arr.slice(0,max).join(", ")+" and "+(arr.length-max)+" more"; }
+const spoken = n=>n.replace(/\(.*?\)/g,"").replace(/\//g," or ").trim();
+function scheduleCheckin(){ clearTimeout(checkinT); if(MODE!=="talk") { pendingNews={done:[],needs:[],skip:[]}; return; } checkinT=setTimeout(checkin, 6000); }
+function nextUp(){ for(const z of ZONES){ const r=remaining().filter(i=>i.zone===z.id && st(i.id)==="todo"); if(r.length) return {z,r}; } return null; }
+function checkin(){
+  if(speaking||CHECK.active) return;
+  const n=pendingNews; pendingNews={done:[],needs:[],skip:[]};
+  let msg=""; if(n.done.length) msg+= (n.done.length>4? "Got "+n.done.length+" items. " : "Got "+listSay(n.done.map(spoken),4)+". ");
+  if(n.needs.length) msg+= listSay(n.needs.map(spoken),4)+" still "+(n.needs.length>1?"need":"needs")+" to come. ";
+  const c=counts();
+  if(c.left===0){ msg+="Everything is checked. Say I'm leaving when you're ready."; }
+  else { msg+= c.left+" left. "; const nu=nextUp(); if(nu) msg+="Next, "+nu.z.label+": "+listSay(nu.r.map(i=>spoken(i.name)),3)+"."; }
+  say(msg);
+}
+function status(full){
+  const rem=remaining(); if(!rem.length){ say("Nothing left. Everything is checked. Say I'm leaving when you're ready."); return; }
+  const needs=rem.filter(i=>st(i.id)==="needs");
+  let msg=rem.length+" left. ";
+  if(needs.length) msg+="Still need to bring: "+listSay(needs.map(i=>spoken(i.name)),5)+". ";
+  const nu=nextUp(); if(nu){ msg+="Next, "+nu.z.label+": "+listSay(nu.r.map(i=>spoken(i.name)),full?99:4)+". ";
+    const others=ZONES.filter(z=>z.id!==nu.z.id).map(z=>[z.label,rem.filter(i=>i.zone===z.id && st(i.id)==="todo").length]).filter(x=>x[1]);
+    if(others.length) msg+="Then "+others.map(x=>x[0]+", "+x[1]).join(". ")+"."; }
+  say(msg,true);
+  const first=rem[0]; const el=$("i-"+first.id); if(el) el.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function runCommand(c,text){
+  showHeard(text,[["ok",{finish:"Final check",status:"What's left",quiet:"Silent mode",talk:"Talk mode",stop:"Mic off",undo:"Undo",help:"Help",add:"Added"}[c.cmd]||c.cmd]]);
+  if(c.cmd==="status") status(false);
+  else if(c.cmd==="finish") startCheck();
+  else if(c.cmd==="quiet"){ setMode("silent"); beep("ok"); }
+  else if(c.cmd==="talk"){ setMode("talk"); say("OK, I'll talk back after you pause.",true); }
+  else if(c.cmd==="stop"){ stopListening(); }
+  else if(c.cmd==="help"){ say("Say things like: cheese is in. Tortillas are still in the box. What's left. Or, I'm leaving.",true); }
+  else if(c.cmd==="undo"){ const prev=undoStack.pop(); if(prev){ S.status=JSON.parse(prev); afterChange([]); say("Undone.",true); } else say("Nothing to undo.",true); }
+  else if(c.cmd==="add"){ const x=addExtra(c.arg); renderList([x.id]); showHeard(text,[["ok","+ Added "+x.name+" for this event"]]); say("Added "+x.name+".",true); }
+}
+
+// ---------- final double check ----------
+const CHECK={active:false,queue:[],i:0,phase:"crit"};
+function startCheck(){
+  clearTimeout(checkinT);
+  const crit=items().filter(i=>i.c && st(i.id)!=="skip");
+  CHECK.active=true; CHECK.queue=crit; CHECK.i=0; CHECK.phase="crit"; show("sCheck");
+  say("Final double check. Answer yes or no. Look at each one before you say yes.",true, askNext);
+}
+function askNext(){
+  if(CHECK.phase==="crit" && CHECK.i<CHECK.queue.length){
+    const it=CHECK.queue[CHECK.i];
+    $("checkStep").textContent="Double check "+(CHECK.i+1)+" of "+CHECK.queue.length;
+    $("checkQ").textContent=it.name+"?";
+    btns([["Yes, it's in","yes","big green"],["No","no","big"],["Not today","skip","big alt"]]);
+    say(spoken(it.name)+"?",true); return;
+  }
+  const rem=remaining();
+  if(rem.length){
+    CHECK.phase="left";
+    $("checkStep").textContent="Not checked yet";
+    $("checkQ").textContent=rem.length+" item"+(rem.length>1?"s":"")+" not checked: "+rem.map(i=>i.name).join(", ");
+    btns([["Keep loading","no","big green"],["Leave anyway","yes","big alt"]]);
+    say("Not checked yet: "+listSay(rem.map(i=>spoken(i.name)),8)+". Say keep loading, or say leave anyway.",true); return;
+  }
+  finish();
+}
+function btns(list){ const d=$("checkBtns"); d.innerHTML=""; list.forEach(([t,v,c])=>{const b=document.createElement("button"); b.className=c; b.textContent=t; b.onclick=()=>answer(v); d.appendChild(b);}); }
+function checkAnswer(text){
+  let v=E.yesNo(text); const s=E.norm(text);
+  if(CHECK.phase==="left"){ if(/\b(keep loading|keep going|wait|hold on|go back)\b/.test(s)) v="no"; else if(/\b(leave anyway|go|lets go|leave|drive|yes)\b/.test(s)) v="yes"; }
+  showHeard(text,[[v?"ok":"huh",v?({yes:"Yes",no:"No",skip:"Skip"})[v]:"Didn't catch that. Say yes or no"]]);
+  if(!v){ say("Yes or no?",true); return; }
+  answer(v);
+}
+function answer(v){
+  if(CHECK.phase==="crit"){
+    const it=CHECK.queue[CHECK.i];
+    if(v==="yes"){ setStatus(it.id,"done","double-check"); S.confirmed[it.id]=true; beep("ok"); }
+    else if(v==="no"){ setStatus(it.id,"needs","double-check"); beep("warn"); }
+    else setStatus(it.id,"skip","double-check");
+    save(); CHECK.i++; askNext(); return;
+  }
+  if(v==="no"){ CHECK.active=false; renderList(); show("sLoad"); const rem=remaining(); say("OK, keep loading. "+(rem.length?"Go get "+listSay(rem.map(i=>spoken(i.name)),4)+".":""),true); }
+  else finish();
+}
+function finish(){
+  CHECK.active=false; S.finished=true; S.ended=Date.now(); save();
+  const rec=makeRecord(); const hist=load("tc_history")||[]; hist.unshift(rec); localStorage.setItem("tc_history",JSON.stringify(hist.slice(0,60)));
+  renderDone(rec); show("sDone"); stopListening();
+  say(rec.missing.length? "Leaving without "+listSay(rec.missing.map(spoken),6)+". Drive safe." : "All set. Everything is loaded. Drive safe, Charlie.", true);
+}
+function makeRecord(){
+  const its=items(); const name=i=>i.name;
+  return {when:S.started,ended:S.ended,eventName:S.eventName||"Event",
+    menu:TC_MENU.filter(m=>S.tags[m.tag]).map(m=>m.label),
+    done:its.filter(i=>st(i.id)==="done").map(name), missing:its.filter(i=>["todo","needs"].includes(st(i.id))).map(name),
+    skipped:its.filter(i=>st(i.id)==="skip").map(name), extras:S.extras.map(x=>x.name), unknown:[...new Set(S.unknown)]};
+}
+function reportText(r){
+  const d=new Date(r.when); const mins=r.ended?Math.round((r.ended-r.when)/60000):null;
+  let t="TACOS CHARLIE LOAD REPORT\n"+r.eventName+" · "+d.toLocaleDateString()+" "+d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+(mins!=null?" · "+mins+" min":"")+"\n";
+  t+="Menu: Tacos, Piratas, Mini tacos"+(r.menu.length?", "+r.menu.join(", "):"")+"\n";
+  t+="Checked: "+r.done.length+"\n";
+  t+="MISSING: "+(r.missing.length?r.missing.join(", "):"nothing")+"\n";
+  if(r.skipped.length) t+="Not today: "+r.skipped.join(", ")+"\n";
+  if(r.extras.length) t+="Added for this event: "+r.extras.join(", ")+"\n";
+  if(r.unknown.length) t+="Heard but not on the list: "+r.unknown.map(u=>"\""+u+"\"").join("; ")+"\n";
+  return t;
+}
+function renderDone(r){
+  const c=$("doneCard"); c.innerHTML="";
+  const h=document.createElement("div");
+  if(!r.missing.length){ h.className="okbig"; h.textContent="✓ Everything is loaded. Drive safe!"; c.appendChild(h); }
+  else { const t=document.createElement("h2"); t.className="miss"; t.textContent="Leaving without "+r.missing.length+":"; c.appendChild(t); const ul=document.createElement("ul"); ul.className="clean miss"; r.missing.forEach(m=>{const li=document.createElement("li"); li.textContent=m; ul.appendChild(li);}); c.appendChild(ul); }
+  const p=document.createElement("p"); p.className="small"; p.textContent=r.done.length+" items checked"+(r.skipped.length?" · "+r.skipped.length+" not needed today":""); c.appendChild(p);
+  $("report").textContent=reportText(r);
+}
+function copy(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copied. Paste it in your Claude chat."),()=>{ const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("Copied."); }); }
+$("copyBtn").onclick=()=>copy($("report").textContent);
+$("newBtn").onclick=()=>{ S=newRun(); save(); renderSetup(); show("sSetup"); };
+$("finishBtn").onclick=()=>{ unlockAudio(); startCheck(); };
+function toast(t){ const b=$("banner"); b.textContent=t; b.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>b.style.display="none",3500); }
+
+// ---------- history / menu ----------
+function renderHist(){ const h=load("tc_history")||[]; const d=$("histList"); d.innerHTML=h.length?"":"<p class='small'>No events yet.</p>";
+  h.forEach(r=>{ const x=document.createElement("div"); x.className="hist"; const b=document.createElement("b"); b.textContent=r.eventName+" · "+new Date(r.when).toLocaleDateString(); const p=document.createElement("div"); p.className="small"; p.textContent=r.missing.length?"Missing: "+r.missing.join(", "):"Nothing missing"; x.append(b,p); d.appendChild(x); }); }
+$("copyAllBtn").onclick=()=>copy((load("tc_history")||[]).map(reportText).join("\n"));
+$("menuBtn").onclick=()=>{ $("buildInfo").textContent="Version "+VERSION+". Your list and history are saved on this phone."; show("sMenu"); };
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ const g=b.dataset.go; if(g==="sHist") renderHist(); if(g==="sLoadOrSetup"){ if(S && !S.finished && document.body.dataset.started){ renderList(); show("sLoad"); } else { renderSetup(); show("sSetup"); } } else show(g); });
+$("histBack").onclick=$("helpBack").onclick=()=>{ $("menuBtn").click(); };
+$("fullListBtn").onclick=()=>{ const w=window.open("","_blank"); if(!w) return; let h="<title>Tacos Charlie event list</title><body style='font:15px sans-serif;max-width:700px;margin:20px auto'><h1>Tacos Charlie · Event load list</h1>"; for(const z of TC_ZONES){ h+="<h2>"+z.label+"</h2><p><i>"+z.hint+"</i></p>"; for(const [n,a,o] of z.items) h+="<div>☐ "+n.replace(/</g,"&lt;")+(o.c?" ★":"")+(o.tag?" <small>("+((TC_MENU.find(m=>m.tag===o.tag)||{}).label)+" only)</small>":"")+"</div>"; } w.document.write(h); w.document.close(); };
+
+// ---------- mode ----------
+function setMode(m){ MODE=m; localStorage.setItem("tc_mode",m); $("modeBtn").textContent= m==="talk"?"🔊 Talk":"🔇 Silent"; if(m!=="talk") clearTimeout(checkinT); }
+$("modeBtn").onclick=()=>setMode(MODE==="talk"?"silent":"talk"); setMode(MODE);
+
+// ---------- voice out ----------
+let speaking=false, actx=null;
+function unlockAudio(){
+  try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch(e){}
+  try{ if(window.speechSynthesis){ const u=new SpeechSynthesisUtterance(" "); u.volume=0; speechSynthesis.speak(u); } }catch(e){}
+  wake();
+}
+function beep(kind){ if(!actx) return; try{ const tones= kind==="warn"?[440,330]:[880]; tones.forEach((f,i)=>{ const o=actx.createOscillator(), g=actx.createGain(); o.frequency.value=f; o.connect(g); g.connect(actx.destination); const t=actx.currentTime+i*0.16; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.25,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.13); o.start(t); o.stop(t+0.14); }); }catch(e){} }
+function pickVoice(){ const v=speechSynthesis.getVoices(); return v.find(x=>/en-US/i.test(x.lang)&&/Samantha|Ava|Google US/i.test(x.name)) || v.find(x=>/en-US/i.test(x.lang)) || null; }
+function say(text,force,cb){
+  window.TC_lastSaid=text;
+  if(!force && MODE!=="talk"){ cb&&cb(); return; }
+  if(!window.speechSynthesis){ cb&&cb(); return; }
+  speaking=true; pauseRec();
+  const u=new SpeechSynthesisUtterance(text); u.rate=1.05; const v=pickVoice(); if(v) u.voice=v; u.lang="en-US";
+  let ended=false; const end=()=>{ if(ended) return; ended=true; speaking=false; resumeRec(); cb&&cb(); };
+  u.onend=end; u.onerror=end; setTimeout(end, 1500+text.length*90);
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+// ---------- voice in ----------
+const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+let want=false, rec=null, session=0;
+function micUI(state){ const b=$("micBtn"); b.classList.toggle("live",state==="live"); $("micTxt").textContent= state==="live"?"Listening… tap to pause": state==="speak"?"Talking…":"Tap to listen"; }
+function startListening(){ if(!SR){ toast("This browser can't listen. On iPhone, open this page in Safari. You can still tap items or type."); return; } want=true; document.body.dataset.started=1; startRec(); }
+function stopListening(){ want=false; session++; try{rec&&rec.abort();}catch(e){} micUI("idle"); }
+function pauseRec(){ session++; try{rec&&rec.abort();}catch(e){} if(want) micUI("speak"); }
+function resumeRec(){ if(want && !speaking) setTimeout(()=>{ if(want&&!speaking) startRec(); },250); }
+function startRec(){
+  if(!SR||speaking) return;
+  const my=++session; const r=new SR(); rec=r;
+  r.lang="en-US"; r.continuous=true; r.interimResults=true; r.maxAlternatives=1;
+  const handled={}; let silenceT=null, lastI=-1, lastText="";
+  r.onstart=()=>{ if(my===session) micUI("live"); };
+  r.onresult=e=>{
+    if(my!==session) return;
+    let interim="";
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const res=e.results[i], t=res[0].transcript;
+      if(res.isFinal){ if(!handled[i]){ handled[i]=true; clearTimeout(silenceT); onHeard(t); } }
+      else { interim=t; lastI=i; }
+    }
+    if(interim){
+      $("heard").innerHTML=""; const q=document.createElement("div"); q.className="q"; q.textContent="“"+interim+"…”"; $("heard").appendChild(q);
+      clearTimeout(silenceT); lastText=interim;
+      // iPhone often never sends a "final" result: treat a short pause as the end of the sentence
+      silenceT=setTimeout(()=>{ if(my!==session||handled[lastI]) return; handled[lastI]=true; session++; try{r.abort();}catch(_){} onHeard(lastText); resumeRec(); },1400);
+    }
+  };
+  r.onerror=e=>{ if(e.error==="not-allowed"||e.error==="service-not-allowed"){ want=false; micUI("idle"); toast("Microphone is blocked. In Safari: tap \"aA\" > Website Settings > Microphone > Allow."); } };
+  r.onend=()=>{ if(rec!==r) return; if(want && !speaking){ setTimeout(()=>{ if(rec===r && want && !speaking) startRec(); },300); } else if(!want) micUI("idle"); };
+  try{ r.start(); }catch(e){ micUI("idle"); }
+}
+$("micBtn").onclick=()=>{ unlockAudio(); if(want) stopListening(); else startListening(); };
+$("typeGo").onclick=()=>{ const v=$("typeIn").value; $("typeIn").value=""; onHeard(v); };
+$("typeIn").onkeydown=e=>{ if(e.key==="Enter") $("typeGo").click(); };
+
+// keep the screen on while loading
+let lock=null; async function wake(){ try{ if("wakeLock" in navigator && !lock){ lock=await navigator.wakeLock.request("screen"); lock.addEventListener("release",()=>lock=null); } }catch(e){} }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && want){ wake(); startRec(); } });
+
+// test hook
+window.TC={hear:onHeard,get state(){return S;},counts,remaining,answer};
+renderSetup();
+})();
+</script>
+</body>
+</html>
