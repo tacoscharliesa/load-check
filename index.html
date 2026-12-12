@@ -274,7 +274,7 @@ function afterChange(ids){ save(); renderList(ids); }
 // ---------- understanding speech ----------
 let pendingNews={done:[],needs:[],skip:[]}; let checkinT=null;
 function onHeard(raw){
-  const text=(raw||"").trim(); if(!text||!S) return;
+  const text=(raw||"").trim(); if(!text||!S) return; if(!index) reindex();
   if(CHECK.active) return checkAnswer(text);
   const cmd=E.command(text);
   if(cmd){ return runCommand(cmd,text); }
