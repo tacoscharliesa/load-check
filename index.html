@@ -300,7 +300,7 @@ function onHeard(raw){
   for(const u of r.unknown){ S.unknown.push(u); out.push(["huh","Not on the list: \""+u+"\" (saved for the report)"]); }
   if(changed.length){ undoStack.push(before); }
   showHeard(text,out.length?out:[["huh","No list item heard"]]);
-  if(changed.length){ beep(pendingNews.needs.length&&out.some(o=>o[0]==="warn")?"warn":"ok"); afterChange(changed); scheduleCheckin(); }
+  if(changed.length){ beep(pendingNews.needs.length&&out.some(o=>o[0]==="warn")?"warn":"ok"); afterChange(changed); const el=$("i-"+changed[changed.length-1]); if(el) el.scrollIntoView({behavior:"smooth",block:"center"}); scheduleCheckin(); }
   else save();
 }
 function showHeard(text,out){
