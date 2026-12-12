@@ -83,6 +83,7 @@ pre.rep{white-space:pre-wrap;background:#f3eee6;border-radius:10px;padding:12px;
   <div class="row">
     <h1>Tacos <b>Charlie</b></h1>
     
+    <button class="pill hide" id="restartBtn">↺ Start over</button>
     <button class="pill" id="menuBtn">☰</button>
   </div>
   <div id="progWrap" class="hide"><div class="bar"><i id="bar"></i></div><div class="count" id="count"></div></div>
@@ -219,7 +220,7 @@ let index=null; function reindex(){ index=E.buildIndex(items()); }
 // ---------- screens ----------
 function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
   const loading = ["sLoad","sCheck"].includes(id);
-  $("dock").classList.toggle("hide",!loading); $("progWrap").classList.toggle("hide",!loading);
+  $("dock").classList.toggle("hide",!loading); $("progWrap").classList.toggle("hide",!loading); $("restartBtn").classList.toggle("hide",!loading);
   window.scrollTo(0,0); }
 
 // ---------- setup ----------
@@ -428,6 +429,10 @@ function copy(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.
 $("copyBtn").onclick=()=>copy($("report").textContent);
 $("newBtn").onclick=()=>{ S=newRun(); save(); renderSetup(); show("sSetup"); };
 $("finishBtn").onclick=$("doneBtn").onclick=()=>{ unlockAudio(); startCheck(); };
+$("restartBtn").onclick=()=>{ const b=$("restartBtn");
+  if(!b.dataset.armed){ b.dataset.armed=1; b.textContent="Tap again to erase"; b.style.background="#c8102e"; clearTimeout(b.t); b.t=setTimeout(()=>{ delete b.dataset.armed; b.textContent="↺ Start over"; b.style.background=""; },4000); return; }
+  clearTimeout(b.t); delete b.dataset.armed; b.textContent="↺ Start over"; b.style.background="";
+  stopListening(); CHECK.active=false; undoStack=[]; S=newRun(); save(); index=null; renderSetup(); show("sSetup"); toast("Cleared. Pick your menu and tap Start loading."); };
 $("missBtn").onclick=()=>{ unlockAudio(); status(false); };
 function toast(t){ const b=$("banner"); b.textContent=t; b.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>b.style.display="none",3500); }
 
