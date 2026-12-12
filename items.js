@@ -37,7 +37,7 @@ window.TC_ZONES = [
   ["Seasoning", ["seasoning","seasonings","spices","knorr","salt"], {}],
   ["Jugo Maggi", ["jugo maggi","maggi","maggie","magi","jugo"], {}],
   ["Plates", ["plates","plate","platos"], {}],
-  ["Paper liners", ["paper covers","paper liners","liners","deli paper","paper"], {}],
+  ["Paper liners", ["paper covers","paper liners","liners","deli paper"], {}],
   ["Foil covers", ["foil","aluminum foil","foil covers","foil lids","foil pans"], {}],
   ["Salsa bottles", ["salsa bottles","squeeze bottles","bottles"], {}],
   ["Salsa cups and lids", ["salsa cups","sauce cups","souffle cups","little cups","cups"], {}],

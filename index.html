@@ -158,6 +158,9 @@ pre.rep{white-space:pre-wrap;background:#f3eee6;border-radius:10px;padding:12px;
         <li><i>"Skip the blackstone"</i> or <i>"no birria today"</i> takes it off for today</li>
         <li><i>"Uncheck napkins"</i> or <i>"undo"</i> fixes a mistake</li>
         <li><i>"Add canopy"</i> adds an item just for this event</li>
+        <li><i>"Oil is in, but we need to buy more"</i> checks it AND puts it on the restock list</li>
+        <li><i>"No napkins, I'll stop on the way"</i> puts it on the buy-on-the-way list</li>
+        <li><i>"What do I need to buy?"</i> reads your shopping list</li>
         <li><i>"What's left?"</i> reads what's missing</li>
         <li>The app stays quiet while you load. Tap <b>What am I missing?</b> (or say it) to hear what's left</li>
         <li><i>"I'm leaving"</i> starts the final double check</li>
@@ -166,9 +169,21 @@ pre.rep{white-space:pre-wrap;background:#f3eee6;border-radius:10px;padding:12px;
       <button class="big alt" id="helpBack">Back</button></div>
   </section>
 
+  <section class="screen" id="sShop">
+    <div id="shopLists"></div>
+    <div class="card"><h2>Add something</h2>
+      <input class="t" id="shopIn" placeholder="e.g. foil pans">
+      <div class="row2"><button class="big alt" id="shopAddU">+ On the way</button><button class="big alt" id="shopAddR">+ Restock</button></div>
+      <p class="small">Or just say it while loading: <i>"oil is in, but we need to buy more"</i> or <i>"no napkins, I'll stop on the way."</i> Tap an item when you've bought it.</p>
+      <button class="big" id="shopClear">Clear bought items</button>
+      <button class="big alt" id="shopCopy">Copy shopping list</button>
+      <button class="big alt" data-go="sLoadOrSetup">Back to loading</button></div>
+  </section>
+
   <section class="screen" id="sMenu">
     <div class="card"><h2>Menu</h2>
       <button class="big alt" data-go="sLoadOrSetup">Back to loading</button>
+      <button class="big alt" id="shopBtn">🛒 Shopping and restock</button>
       <button class="big alt" data-go="sHelp">What can I say?</button>
       <button class="big alt" data-go="sHist">Past events</button>
       <button class="big alt" id="fullListBtn">Show full list (print)</button>
@@ -216,6 +231,39 @@ function byId(id){ return items().find(i=>i.id===id) || ALL.find(i=>i.id===id); 
 function counts(){ const it=items().filter(i=>st(i.id)!=="skip"); const done=it.filter(i=>st(i.id)==="done").length; return {done,total:it.length,left:it.length-done}; }
 function remaining(){ return items().filter(i=>st(i.id)==="todo"||st(i.id)==="needs"); }
 let index=null; function reindex(){ index=E.buildIndex(items()); }
+
+// ---------- shopping / restock list (kept across events) ----------
+function shopList(){ return load("tc_shop")||[]; }
+function shopSave(l){ localStorage.setItem("tc_shop",JSON.stringify(l)); updateShopBadge(); }
+function addShop(name,kind){
+  const l=shopList(); const id=slug(name); let x=l.find(i=>i.id===id);
+  if(!x){ x={id,name:name.charAt(0).toUpperCase()+name.slice(1),urgent:kind==="urgent",bought:false,t:Date.now()}; l.push(x); }
+  else { if(kind==="urgent") x.urgent=true; x.bought=false; }
+  shopSave(l); return x;
+}
+function updateShopBadge(){ const n=shopList().filter(i=>!i.bought).length; const b=$("menuBtn"); if(b) b.textContent= n? "☰ 🛒"+n : "☰"; }
+function renderShop(){
+  const l=shopList(); const d=$("shopLists"); d.innerHTML="";
+  [["Buy on the way",true,"Stop before the event"],["Restock",false,"Buy before the next event"]].forEach(([title,urg,hint])=>{
+    const sec=document.createElement("div"); sec.className="zone";
+    const h=document.createElement("h2"); h.textContent=title; const sm=document.createElement("small"); const its=l.filter(i=>i.urgent===urg); sm.textContent=its.filter(i=>!i.bought).length+" to buy"; h.appendChild(sm); sec.appendChild(h);
+    const hn=document.createElement("div"); hn.className="hint"; hn.textContent=hint; sec.appendChild(hn);
+    if(!its.length){ const e=document.createElement("div"); e.className="item"; e.innerHTML="<span class='nm small'>Nothing here</span>"; sec.appendChild(e); }
+    its.forEach(it=>{ const r=document.createElement("div"); r.className="item"+(it.bought?" done":"");
+      const b=document.createElement("span"); b.className="box"; b.textContent=it.bought?"✓":"";
+      const n=document.createElement("span"); n.className="nm"; n.textContent=it.name;
+      const mv=document.createElement("button"); mv.className="sk"; mv.textContent= urg?"move to restock":"move to on the way";
+      mv.onclick=e=>{ e.stopPropagation(); const L=shopList(); const x=L.find(y=>y.id===it.id); x.urgent=!x.urgent; shopSave(L); renderShop(); };
+      r.onclick=()=>{ const L=shopList(); const x=L.find(y=>y.id===it.id); x.bought=!x.bought; shopSave(L); renderShop(); };
+      r.append(b,n,mv); sec.appendChild(r); });
+    d.appendChild(sec);
+  });
+}
+function shopText(){ const l=shopList().filter(i=>!i.bought); const u=l.filter(i=>i.urgent).map(i=>i.name), r=l.filter(i=>!i.urgent).map(i=>i.name);
+  return (u.length?"BUY ON THE WAY: "+u.join(", ")+"\n":"")+(r.length?"RESTOCK: "+r.join(", ")+"\n":""); }
+function shopSay(){ const l=shopList().filter(i=>!i.bought); if(!l.length) return "Your shopping list is empty.";
+  const u=l.filter(i=>i.urgent).map(i=>spoken(i.name)), r=l.filter(i=>!i.urgent).map(i=>spoken(i.name));
+  return (u.length?"Stop on the way for "+listSay(u,8)+". ":"")+(r.length?"Restock later: "+listSay(r,8)+".":""); }
 
 // ---------- screens ----------
 function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
@@ -298,8 +346,11 @@ function onHeard(raw){
     else if(ns==="skip"){ out.push(["huh","– "+it.name+" not today"]); pendingNews.skip.push(it.name); }
     else out.push(["huh","↺ "+it.name+" unchecked"]);
   };
-  const seen=new Set();
-  for(const a of r.actions){ if(seen.has(a.id)) continue; seen.add(a.id); apply(a.id,a.pol); }
+  const seen=new Set(); const shopFor={};
+  for(const a of r.actions){ if(a.shop && shopFor[a.id]!=="urgent") shopFor[a.id]=a.shop; if(seen.has(a.id)) continue; seen.add(a.id); apply(a.id,a.pol); }
+  for(const id in shopFor){ const it=byId(id); if(!it) continue; addShop(spoken(it.name),shopFor[id]); out.push([shopFor[id]==="urgent"?"warn":"ok","🛒 "+spoken(it.name)+(shopFor[id]==="urgent"?": buy on the way":": added to restock")]); }
+  for(const s of (r.shopUnknown||[])){ const x=addShop(s.name,s.shop); out.push([s.shop==="urgent"?"warn":"ok","🛒 "+x.name+(s.shop==="urgent"?": buy on the way":": added to restock")]); }
+  if(Object.keys(shopFor).length||(r.shopUnknown||[]).length){ if(!changed.length) save(); }
   for(const b of r.bulk){ for(const it of items().filter(i=>i.zone===b.zone && st(i.id)!=="skip")) apply(it.id,b.pol); }
   for(const u of r.unknown){ S.unknown.push(u); out.push(["huh","Not on the list: \""+u+"\" (saved for the report)"]); }
   if(changed.length){ undoStack.push(before); }
@@ -337,8 +388,9 @@ function status(full){
   const first=rem[0]; const el=$("i-"+first.id); if(el) el.scrollIntoView({behavior:"smooth",block:"center"});
 }
 function runCommand(c,text){
-  showHeard(text,[["ok",{finish:"Final check",status:"What's left",quiet:"Silent mode",talk:"Talk mode",stop:"Mic off",undo:"Undo",help:"Help",add:"Added"}[c.cmd]||c.cmd]]);
-  if(c.cmd==="status") status(false);
+  showHeard(text,[["ok",{shop:"Shopping list",finish:"Final check",status:"What's left",quiet:"Silent mode",talk:"Talk mode",stop:"Mic off",undo:"Undo",help:"Help",add:"Added"}[c.cmd]||c.cmd]]);
+  if(c.cmd==="shop") say(shopSay(),true);
+  else if(c.cmd==="status") status(false);
   else if(c.cmd==="finish") startCheck();
   else if(c.cmd==="quiet"){ }
   else if(c.cmd==="talk"){ status(false); }
@@ -397,14 +449,15 @@ function finish(){
   CHECK.active=false; S.finished=true; S.ended=Date.now(); save();
   const rec=makeRecord(); const hist=load("tc_history")||[]; hist.unshift(rec); localStorage.setItem("tc_history",JSON.stringify(hist.slice(0,60)));
   renderDone(rec); show("sDone"); stopListening();
-  say(rec.missing.length? "Leaving without "+listSay(rec.missing.map(spoken),6)+". Drive safe." : "All set. Everything is loaded. Drive safe, Charlie.", true);
+  const urg=shopList().filter(i=>i.urgent&&!i.bought).map(i=>spoken(i.name));
+  say((rec.missing.length? "Leaving without "+listSay(rec.missing.map(spoken),6)+". " : "All set. Everything is loaded. ")+(urg.length?"Stop on the way for "+listSay(urg,6)+". ":"")+"Drive safe.", true);
 }
 function makeRecord(){
   const its=items(); const name=i=>i.name;
   return {when:S.started,ended:S.ended,eventName:S.eventName||"Event",
     menu:TC_MENU.filter(m=>S.tags[m.tag]).map(m=>m.label),
     done:its.filter(i=>st(i.id)==="done").map(name), missing:its.filter(i=>["todo","needs"].includes(st(i.id))).map(name),
-    skipped:its.filter(i=>st(i.id)==="skip").map(name), extras:S.extras.map(x=>x.name), unknown:[...new Set(S.unknown)]};
+    skipped:its.filter(i=>st(i.id)==="skip").map(name), shop:shopText(), extras:S.extras.map(x=>x.name), unknown:[...new Set(S.unknown)]};
 }
 function reportText(r){
   const d=new Date(r.when); const mins=r.ended?Math.round((r.ended-r.when)/60000):null;
@@ -414,6 +467,7 @@ function reportText(r){
   t+="MISSING: "+(r.missing.length?r.missing.join(", "):"nothing")+"\n";
   if(r.skipped.length) t+="Not today: "+r.skipped.join(", ")+"\n";
   if(r.extras.length) t+="Added for this event: "+r.extras.join(", ")+"\n";
+  if(r.shop) t+=r.shop;
   if(r.unknown.length) t+="Heard but not on the list: "+r.unknown.map(u=>"\""+u+"\"").join("; ")+"\n";
   return t;
 }
@@ -422,6 +476,8 @@ function renderDone(r){
   const h=document.createElement("div");
   if(!r.missing.length){ h.className="okbig"; h.textContent="✓ Everything is loaded. Drive safe!"; c.appendChild(h); }
   else { const t=document.createElement("h2"); t.className="miss"; t.textContent="Leaving without "+r.missing.length+":"; c.appendChild(t); const ul=document.createElement("ul"); ul.className="clean miss"; r.missing.forEach(m=>{const li=document.createElement("li"); li.textContent=m; ul.appendChild(li);}); c.appendChild(ul); }
+  const urg=shopList().filter(i=>i.urgent&&!i.bought);
+  if(urg.length){ const t=document.createElement("h2"); t.style.color="#c96a00"; t.textContent="🛒 Stop on the way for: "+urg.map(i=>i.name).join(", "); c.appendChild(t); }
   const p=document.createElement("p"); p.className="small"; p.textContent=r.done.length+" items checked"+(r.skipped.length?" · "+r.skipped.length+" not needed today":""); c.appendChild(p);
   $("report").textContent=reportText(r);
 }
@@ -433,6 +489,11 @@ $("restartBtn").onclick=()=>{ const b=$("restartBtn");
   if(!b.dataset.armed){ b.dataset.armed=1; b.textContent="Tap again to erase"; b.style.background="#c8102e"; clearTimeout(b.t); b.t=setTimeout(()=>{ delete b.dataset.armed; b.textContent="↺ Start over"; b.style.background=""; },4000); return; }
   clearTimeout(b.t); delete b.dataset.armed; b.textContent="↺ Start over"; b.style.background="";
   stopListening(); CHECK.active=false; undoStack=[]; S=newRun(); save(); index=null; renderSetup(); show("sSetup"); toast("Cleared. Pick your menu and tap Start loading."); };
+$("shopBtn").onclick=()=>{ renderShop(); show("sShop"); };
+const shopAdd=k=>{ const v=$("shopIn").value.trim(); if(!v) return; addShop(v,k); $("shopIn").value=""; renderShop(); };
+$("shopAddU").onclick=()=>shopAdd("urgent"); $("shopAddR").onclick=()=>shopAdd("restock");
+$("shopClear").onclick=()=>{ shopSave(shopList().filter(i=>!i.bought)); renderShop(); toast("Bought items cleared."); };
+$("shopCopy").onclick=()=>copy(shopText()||"Shopping list is empty.");
 $("missBtn").onclick=()=>{ unlockAudio(); status(false); };
 function toast(t){ const b=$("banner"); b.textContent=t; b.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>b.style.display="none",3500); }
 
@@ -511,7 +572,7 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 
 // test hook
 window.TC={hear:onHeard,get state(){return S;},counts,remaining,answer};
-renderSetup();
+renderSetup(); updateShopBadge();
 })();
 </script>
 </body>
