@@ -89,7 +89,7 @@ const CMD = [
   ["status", /\b(whats left|what is left|what am i missing|what else|anything left|anything missing|status|where are we|where am i|how many left|what do i still need|whats missing|what is missing|what did i forget)\b/],
   ["quiet", /\b(be quiet|silent mode|quiet mode|stop talking|shh+|silence)\b/],
   ["talk", /\b(talk to me|talk mode|talking mode|start talking)\b/],
-  ["stop", /\b(stop listening|pause listening|mic off|turn off the mic)\b/],
+  ["stop", /\b(stop listening|pause listening|mic off|turn off the mic|pause the app|take a break)\b|^pause$/],
   ["undo", /^(undo|undo that|scratch that|never ?mind|go back|cancel that)$/],
   ["help", /^(help|what can i say|commands)$/],
 ];
