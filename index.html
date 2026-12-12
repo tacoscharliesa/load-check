@@ -101,7 +101,7 @@ pre.rep{white-space:pre-wrap;background:#f3eee6;border-radius:10px;padding:12px;
       <h2>New event</h2>
       <label class="f">Event name (optional)</label>
       <input class="t" id="evName" placeholder="e.g. Pearl wedding, Saturday">
-      <label class="f">What are you serving? Tacos, piratas and mini tacos are always on.</label>
+      <label class="f">What are you serving? Tap to turn on or off. Tacos, piratas and mini tacos are always packed.</label>
       <div class="chips" id="menuChips"></div>
       <label class="f">Anything special just for this event?</label>
       <div class="typed" style="margin:0"><input id="extraIn" placeholder="e.g. canopy, extra propane tank"><button id="extraAdd">Add</button></div>
@@ -225,7 +225,8 @@ function renderSetup(){
   const draft = S && !S.finished && Object.keys(S.status).length ? S : null;
   $("resumeCard").style.display = draft ? "" : "none";
   if(draft){ const c=counts(); $("resumeInfo").textContent = (S.eventName||"Event")+": "+c.done+" of "+c.total+" checked, started "+new Date(S.started).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}); }
-  if(!S || S.finished || !Object.keys(S.status).length){ S = newRun(); }
+  if(!S || S.finished){ S = newRun(); save(); }
+  for(const m of TC_MENU) if(!(m.tag in S.tags)) S.tags[m.tag]=m.def;
   $("evName").value = S.eventName;
   const mc=$("menuChips"); mc.innerHTML="";
   ["Tacos","Piratas","Mini tacos"].forEach(n=>{const b=document.createElement("span");b.className="chip core";b.textContent="✓ "+n;mc.appendChild(b);});

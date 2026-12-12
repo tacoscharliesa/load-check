@@ -94,7 +94,7 @@ window.TC_ZONES = [
   ["Bacon", ["bacon"], {tag:"breakfast"}],
   ["Butter", ["butter","mantequilla"], {tag:"breakfast"}],
   ["Barbacoa", ["barbacoa"], {tag:"breakfast"}],
-  ["Refried beans", ["refried beans","refried","frijoles refritos","beans","frijoles"], {tag:"beans"}],
+  ["Refried beans", ["refried beans","refried","frijoles refritos","beans","frijoles","bean and cheese"], {tag:"bnc"}],
   ["Charro beans", ["charro beans","charro","frijoles charros","beans","frijoles"], {tag:"beans"}],
   ["Nacho cheese (queso)", ["nacho cheese","queso"], {tag:"nachos"}],
   ["Sour cream", ["sour cream","crema"], {tag:"nachos"}],
@@ -116,8 +116,9 @@ window.TC_ZONES = [
 ];
 window.TC_MENU = [
  {tag:"birria", label:"Birria", def:true},
+ {tag:"bnc", label:"Bean and cheese tacos", def:true},
  {tag:"breakfast", label:"Breakfast tacos", def:false},
- {tag:"beans", label:"Beans", def:false},
+ {tag:"beans", label:"Charro beans", def:false},
  {tag:"nachos", label:"Nachos", def:false},
  {tag:"chips", label:"Chips and salsa", def:false},
  {tag:"tinga", label:"Tinga", def:false},
