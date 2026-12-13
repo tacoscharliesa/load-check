@@ -27,6 +27,7 @@ window.TC_ZONES = [
   ["Prep trays and covers", ["trays","tray","covers","prep trays"], {}],
   ["Lime and pickled onion bins", ["lime bins","lime bin","onion bins","bins for limes","bins"], {}],
   ["Transport bins", ["transport bins","bins","totes"], {}],
+  ["Tables", ["tables","table","folding table","folding tables","mesas","mesa"], {}],
   ["Carrito (cart)", ["carrito","cart","dolly","carito"], {}],
   ["Birria pot or slow cooker", ["birria pot","slow cooker","crock pot","crockpot","pot"], {tag:"birria"}],
  ]},
